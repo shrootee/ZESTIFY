@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { db, auth } from './firebase';
-import { collection, query, orderBy, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, getDocs, doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import Card from './ReelCard';
 import LoginPage from "./LoginPage";
 import { 
-  doc, 
+  doc as updateDocRef,
   updateDoc, 
   increment, 
   arrayUnion, 
@@ -17,7 +17,7 @@ import {
 const ReelsPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { goldenYellow, sunsetRed } = location.state || {};
+  const { goldenYellow, sunsetRed, reelId } = location.state || {};
   
   const [user, setUser] = useState(null);
   const [reels, setReels] = useState([]);
@@ -27,10 +27,8 @@ const ReelsPage = () => {
   const [muted, setMuted] = useState({});
   const [showLogin, setShowLogin] = useState(false);
   
-  const scrollRef = useRef(null);
-  const isScrolling = useRef(false);
-  const scrollTimeout = useRef(null);
   const containerRef = useRef(null);
+  const scrollTimeout = useRef(null);
 
   // Listen to auth state changes
   useEffect(() => {
@@ -40,23 +38,46 @@ const ReelsPage = () => {
     return () => unsub();
   }, []);
 
+  // Fetch reels - Clicked reel sabse upar, baaki neeche
   useEffect(() => {
+    const fetchReels = async () => {
+      try {
+        setLoading(true);
+        
+        // Pehle saare reels fetch karo
+        const q = query(collection(db, 'reels'), orderBy('createdAt', 'desc'));
+        const snap = await getDocs(q);
+        let allReels = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        
+        if (reelId && allReels.length > 0) {
+          // Check karo clicked reel exists ya nahi
+          const clickedReelExists = allReels.find(r => r.id === reelId);
+          
+          if (clickedReelExists) {
+            // Clicked reel ko pehle rakhna hai (sort karo)
+            // Step 1: Clicked reel alag karo
+            const clickedReel = allReels.find(r => r.id === reelId);
+            // Step 2: Baaki reels filter karo (clicked reel ko hatao)
+            const otherReels = allReels.filter(r => r.id !== reelId);
+            // Step 3: Clicked reel ko sabse upar rakho, baaki neeche
+            allReels = [clickedReel, ...otherReels];
+          }
+        }
+        
+        setReels(allReels);
+        setCurrentIndex(0); // Hamesha pehle reel (clicked wali) se start
+        
+      } catch (err) {
+        console.error("Error fetching reels:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchReels();
-  }, []);
+  }, [reelId]);
 
-  const fetchReels = async () => {
-    try {
-      const q = query(collection(db, 'reels'), orderBy('createdAt', 'desc'));
-      const snap = await getDocs(q);
-      const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setReels(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  // Initialize mute state for all reels
   useEffect(() => {
     if (reels.length > 0) {
       const m = {};
@@ -65,6 +86,7 @@ const ReelsPage = () => {
     }
   }, [reels]);
 
+  // Handle video playback when current index changes
   useEffect(() => {
     if (!loading && reels.length > 0) {
       const current = reels[currentIndex];
@@ -72,14 +94,16 @@ const ReelsPage = () => {
 
       const video = document.getElementById(`vid-${current.id}`);
       if (video) {
+        // Pause all other videos
         reels.forEach(r => {
           const v = document.getElementById(`vid-${r.id}`);
           if (v && v !== video) v.pause();
         });
 
-        video.play().catch(() => {});
+        video.play().catch((err) => console.log("Play error:", err));
         setPlayingId(current.id);
 
+        // Unmute after short delay
         setTimeout(() => {
           setMuted(prev => ({ ...prev, [current.id]: false }));
         }, 400);
@@ -87,75 +111,24 @@ const ReelsPage = () => {
     }
   }, [currentIndex, reels, loading]);
 
-  // Scroll to a specific reel index
-  const scrollToIndex = useCallback((index) => {
-    if (!containerRef.current || isScrolling.current) return;
-    
-    isScrolling.current = true;
-    const targetElement = containerRef.current.children[index];
-    
-    if (targetElement) {
-      targetElement.scrollIntoView({ 
-        behavior: 'smooth', 
-        block: 'start'
-      });
-    }
-    
-    if (scrollTimeout.current) {
-      clearTimeout(scrollTimeout.current);
-    }
-    
-    scrollTimeout.current = setTimeout(() => {
-      isScrolling.current = false;
-    }, 500);
-  }, []);
-
-  // Handle scroll events
+  // Simplified scroll handler - only updates current index
   const handleScroll = useCallback(() => {
-    if (!containerRef.current || isScrolling.current) return;
+    if (!containerRef.current) return;
     
     if (scrollTimeout.current) {
       clearTimeout(scrollTimeout.current);
     }
     
-    const scrollPosition = containerRef.current.scrollTop;
-    const viewportHeight = window.innerHeight;
-    const targetIndex = Math.round(scrollPosition / viewportHeight);
-    
-    if (targetIndex !== currentIndex && targetIndex >= 0 && targetIndex < reels.length) {
-      setCurrentIndex(targetIndex);
-    }
-    
     scrollTimeout.current = setTimeout(() => {
-      isScrolling.current = false;
+      const scrollPosition = containerRef.current.scrollTop;
+      const viewportHeight = window.innerHeight;
+      const targetIndex = Math.round(scrollPosition / viewportHeight);
+      
+      if (targetIndex !== currentIndex && targetIndex >= 0 && targetIndex < reels.length) {
+        setCurrentIndex(targetIndex);
+      }
     }, 100);
   }, [currentIndex, reels.length]);
-
-  // Handle wheel events for smooth scrolling
-  const handleWheel = useCallback((e) => {
-    if (isScrolling.current) {
-      e.preventDefault();
-      return;
-    }
-    
-    const delta = e.deltaY;
-    let newIndex = currentIndex;
-    
-    // Only scroll if delta is significant (prevents tiny scrolls)
-    if (Math.abs(delta) < 30) return;
-    
-    if (delta > 0 && currentIndex < reels.length - 1) {
-      newIndex = currentIndex + 1;
-    } else if (delta < 0 && currentIndex > 0) {
-      newIndex = currentIndex - 1;
-    } else {
-      return;
-    }
-    
-    e.preventDefault();
-    setCurrentIndex(newIndex);
-    scrollToIndex(newIndex);
-  }, [currentIndex, reels.length, scrollToIndex]);
 
   const handleLikeClick = async (reel) => {
     if (!user) {
@@ -164,7 +137,7 @@ const ReelsPage = () => {
     }
   
     try {
-      const reelRef = doc(db, "reels", reel.id);
+      const reelRef = updateDocRef(db, "reels", reel.id);
       const alreadyLiked = reel.likedBy?.includes(user.uid);
   
       if (alreadyLiked) {
@@ -218,7 +191,15 @@ const ReelsPage = () => {
   if (reels.length === 0) {
     return (
       <div className="fixed inset-0 bg-black flex items-center justify-center z-50">
-        <p className="text-white">No reels found</p>
+        <div className="text-center">
+          <p className="text-white mb-4">No reels found</p>
+          <button 
+            onClick={() => navigate(-1)} 
+            className="px-4 py-2 bg-white text-black rounded-full"
+          >
+            Go Back
+          </button>
+        </div>
       </div>
     );
   }
@@ -233,13 +214,10 @@ const ReelsPage = () => {
       </button>
 
       <div
-       ref={containerRef}
+        ref={containerRef}
         onScroll={handleScroll}
-        onWheel={handleWheel}
-        className="h-screen w-full overflow-y-scroll"
+        className="h-screen w-full overflow-y-scroll snap-y snap-mandatory"
         style={{
-          scrollSnapType: 'y mandatory',
-          
           WebkitOverflowScrolling: 'touch',
           scrollbarWidth: 'none',
           msOverflowStyle: 'none'
@@ -249,10 +227,6 @@ const ReelsPage = () => {
           <div
             key={reel.id}
             className="w-full h-screen snap-start snap-always bg-black"
-            style={{ 
-              scrollSnapAlign: 'start',
-              height: '100vh'
-            }}
           >
             <div className="h-full w-full md:w-auto md:max-w-[330px] mx-auto relative">
               <Card

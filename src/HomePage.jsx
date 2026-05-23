@@ -88,6 +88,19 @@ const Homepage = ({ goToSearch }) => {
     fetchReels();
   }, []);
 
+  
+  const handleReelClick = (reel) => {
+  console.log("Navigating to reel:", reel.id);
+  navigate('/reels', { 
+    state: { 
+      reelId: reel.id,
+      goldenYellow: goldenYellow,
+      sunsetRed: sunsetRed,
+      fromHomepage: true
+    } 
+  });
+};
+
   const fetchReels = async () => {
     try {
       setLoading(true);
@@ -353,6 +366,8 @@ const handleLikeClick = async (reel) => {
             </button>
           </div>
         ) : (
+
+
           // HORIZONTAL SCROLL CONTAINER
          <div
   ref={scrollRef}
@@ -360,22 +375,28 @@ const handleLikeClick = async (reel) => {
   style={{ scrollbarWidth: "thin" }}
 >
   {reels.map((reel) => (
-    <div key={reel.id} className="w-[200px] sm:w-[230px] lg:w-[300px] flex-shrink-0 rounded-lg">
-      <Card 
-        reel={reel}
-        muted={muted}
-        setMuted={setMuted}
-        playingId={playingId}
-        setPlayingId={setPlayingId}
-        handleLikeClick={handleLikeClick}
-        user={user}
-        hideUserInfo={true} 
-        isHomepage={true}
-        className="w-full"  // 👈 NO FIXED HEIGHT
-      />
-    </div>
-  ))}
+  <div 
+    key={reel.id} 
+    className="w-[200px] sm:w-[230px] lg:w-[300px] flex-shrink-0 rounded-lg cursor-pointer"
+    onClick={() => handleReelClick(reel)}  // Make sure this is here
+  >
+    <Card 
+      reel={reel}
+      muted={muted}
+      setMuted={setMuted}
+      playingId={playingId}
+      setPlayingId={setPlayingId}
+      handleLikeClick={handleLikeClick}
+      user={user}
+      hideUserInfo={true} 
+      isHomepage={true}
+      className="w-full"
+    />
+  </div>
+))}
 </div>
+
+
         )}
       </section>
 
