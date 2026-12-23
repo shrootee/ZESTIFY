@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft, MapPin, Clock } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { db, auth } from './firebase';
 import { collection, query, orderBy, getDocs, doc, getDoc } from 'firebase/firestore';
@@ -26,10 +26,6 @@ const ReelsPage = () => {
   const [playingId, setPlayingId] = useState(null);
   const [muted, setMuted] = useState({});
   const [showLogin, setShowLogin] = useState(false);
-  const [userLocation, setUserLocation] = useState(null);
-  const [locationPermission, setLocationPermission] = useState(null); // 'granted', 'denied', 'prompt'
-  const [sortMode, setSortMode] = useState('latest'); // 'latest' or 'nearby'
-  const [locationAsked, setLocationAsked] = useState(false);
   
   const containerRef = useRef(null);
   const scrollTimeout = useRef(null);
@@ -38,105 +34,38 @@ const ReelsPage = () => {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      
-      // Ask for location after login (only once)
-      if (currentUser && !locationAsked) {
-        askForLocation();
-        setLocationAsked(true);
-      }
     });
     return () => unsub();
-  }, [locationAsked]);
+  }, []);
 
-  // Function to ask for location permission
-  const askForLocation = () => {
-    if (!navigator.geolocation) {
-      console.log("Geolocation not supported");
-      setLocationPermission('denied');
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        // Location allowed
-        setUserLocation({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude
-        });
-        setLocationPermission('granted');
-        setSortMode('nearby'); // Auto switch to nearby mode
-      },
-      (error) => {
-        // Location denied or error
-        console.log("Location error:", error);
-        setLocationPermission('denied');
-        setSortMode('latest'); // Fallback to latest
-      }
-    );
-  };
-
-  // Calculate distance between two coordinates (Haversine formula)
-  const calculateDistance = (lat1, lon1, lat2, lon2) => {
-    const R = 6371; // Earth's radius in km
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
-              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-              Math.sin(dLon/2) * Math.sin(dLon/2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-    return R * c;
-  };
-
-  // Sort reels based on current mode
-  const sortReels = (reelsArray, mode, userLoc = null) => {
-    if (mode === 'nearby' && userLoc) {
-      // Sort by distance (closest first)
-      return [...reelsArray].sort((a, b) => {
-        const distA = a.latitude && a.longitude ? 
-          calculateDistance(userLoc.lat, userLoc.lng, a.latitude, a.longitude) : 9999;
-        const distB = b.latitude && b.longitude ? 
-          calculateDistance(userLoc.lat, userLoc.lng, b.latitude, b.longitude) : 9999;
-        return distA - distB;
-      });
-    } else {
-      // Sort by latest first (createdAt)
-      return [...reelsArray].sort((a, b) => {
-        return b.createdAt?.toDate?.() - a.createdAt?.toDate?.() || 0;
-      });
-    }
-  };
-
-  // Fetch reels with sorting
+  // Fetch reels - Clicked reel sabse upar, baaki neeche
   useEffect(() => {
     const fetchReels = async () => {
       try {
         setLoading(true);
         
-        // Fetch all reels
+        // Pehle saare reels fetch karo
         const q = query(collection(db, 'reels'), orderBy('createdAt', 'desc'));
         const snap = await getDocs(q);
         let allReels = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         
-        // Apply sorting based on location permission
-        let sortedReels = [];
-        if (sortMode === 'nearby' && userLocation) {
-          sortedReels = sortReels(allReels, 'nearby', userLocation);
-        } else {
-          sortedReels = sortReels(allReels, 'latest');
-        }
-        
-        // If coming from homepage with a specific reelId, bring that reel to top
-        if (reelId && sortedReels.length > 0) {
-          const clickedReelExists = sortedReels.find(r => r.id === reelId);
+        if (reelId && allReels.length > 0) {
+          // Check karo clicked reel exists ya nahi
+          const clickedReelExists = allReels.find(r => r.id === reelId);
+          
           if (clickedReelExists) {
-            const clickedReel = sortedReels.find(r => r.id === reelId);
-            const otherReels = sortedReels.filter(r => r.id !== reelId);
-            sortedReels = [clickedReel, ...otherReels];
+            // Clicked reel ko pehle rakhna hai (sort karo)
+            // Step 1: Clicked reel alag karo
+            const clickedReel = allReels.find(r => r.id === reelId);
+            // Step 2: Baaki reels filter karo (clicked reel ko hatao)
+            const otherReels = allReels.filter(r => r.id !== reelId);
+            // Step 3: Clicked reel ko sabse upar rakho, baaki neeche
+            allReels = [clickedReel, ...otherReels];
           }
         }
         
-        setReels(sortedReels);
-        setCurrentIndex(0);
+        setReels(allReels);
+        setCurrentIndex(0); // Hamesha pehle reel (clicked wali) se start
         
       } catch (err) {
         console.error("Error fetching reels:", err);
@@ -146,7 +75,7 @@ const ReelsPage = () => {
     };
 
     fetchReels();
-  }, [reelId, sortMode, userLocation]);
+  }, [reelId]);
 
   // Initialize mute state for all reels
   useEffect(() => {
@@ -165,6 +94,7 @@ const ReelsPage = () => {
 
       const video = document.getElementById(`vid-${current.id}`);
       if (video) {
+        // Pause all other videos
         reels.forEach(r => {
           const v = document.getElementById(`vid-${r.id}`);
           if (v && v !== video) v.pause();
@@ -173,6 +103,7 @@ const ReelsPage = () => {
         video.play().catch((err) => console.log("Play error:", err));
         setPlayingId(current.id);
 
+        // Unmute after short delay
         setTimeout(() => {
           setMuted(prev => ({ ...prev, [current.id]: false }));
         }, 400);
@@ -180,7 +111,7 @@ const ReelsPage = () => {
     }
   }, [currentIndex, reels, loading]);
 
-  // Scroll handler
+  // Simplified scroll handler - only updates current index
   const handleScroll = useCallback(() => {
     if (!containerRef.current) return;
     
@@ -249,23 +180,6 @@ const ReelsPage = () => {
     }
   };
 
-  // Toggle sort mode
-  const toggleSortMode = () => {
-    if (sortMode === 'latest') {
-      if (locationPermission === 'granted') {
-        setSortMode('nearby');
-      } else if (locationPermission === 'denied') {
-        alert("Please enable location in browser settings to see nearby reels");
-        // Ask again
-        askForLocation();
-      } else {
-        askForLocation();
-      }
-    } else {
-      setSortMode('latest');
-    }
-  };
-
   if (loading) {
     return (
       <div className="fixed inset-0 bg-black flex items-center justify-center z-50">
@@ -292,7 +206,6 @@ const ReelsPage = () => {
 
   return (
     <div className="fixed inset-0 bg-black z-50">
-      {/* Back Button */}
       <button
         onClick={() => navigate(-1)}
         className="fixed top-4 left-4 z-50 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center hover:bg-black/70 transition-all"
@@ -300,25 +213,6 @@ const ReelsPage = () => {
         <ArrowLeft size={22} className="text-white" />
       </button>
 
-      {/* Sorting Toggle Button - Top Right */}
-      <button
-        onClick={toggleSortMode}
-        className="fixed top-4 right-4 z-50 px-3 py-2 rounded-full bg-black/50 backdrop-blur flex items-center gap-2 hover:bg-black/70 transition-all"
-      >
-        {sortMode === 'nearby' ? (
-          <>
-            <MapPin size={16} className="text-orange-400" />
-            <span className="text-white text-xs font-medium">Nearby</span>
-          </>
-        ) : (
-          <>
-            <Clock size={16} className="text-orange-400" />
-            <span className="text-white text-xs font-medium">Latest</span>
-          </>
-        )}
-      </button>
-
-      {/* Reels Container */}
       <div
         ref={containerRef}
         onScroll={handleScroll}
@@ -335,15 +229,6 @@ const ReelsPage = () => {
             className="w-full h-screen snap-start snap-always bg-black"
           >
             <div className="h-full w-full md:w-auto md:max-w-[330px] mx-auto relative">
-              {/* Distance badge for nearby mode */}
-              {sortMode === 'nearby' && userLocation && reel.latitude && reel.longitude && (
-                <div className="absolute top-20 right-4 z-30 bg-black/50 backdrop-blur rounded-full px-2 py-1">
-                  <span className="text-orange-400 text-[10px] font-medium">
-                    {calculateDistance(userLocation.lat, userLocation.lng, reel.latitude, reel.longitude).toFixed(1)} km
-                  </span>
-                </div>
-              )}
-              
               <Card
                 reel={reel}
                 muted={muted}

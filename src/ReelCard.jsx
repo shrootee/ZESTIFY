@@ -270,14 +270,14 @@ function Card({
                       onClick={(e) => e.stopPropagation()}
                       className={`flex items-center gap-1 rounded-full text-white font-bold transition hover:scale-105 active:scale-95 shadow-md whitespace-nowrap ${
                         isHomepage
-                          ? "px-4 py-2 text-sm"
-                          : "px-3.5 py-1.5 text-[13px]"
+                          ? "px-3 py-1.5 text-[10px]"
+                          : "px-3 py-1.5 text-xs"
                       }`}
                       style={{
                         background: goldenYellow,
                       }}
                     >
-                      <ShoppingBag size={isHomepage ? 16 : 15} />
+                      <ShoppingBag size={isHomepage ? 12 : 14} />
                       ORDER
                     </a>
                   ) : (
@@ -286,7 +286,7 @@ function Card({
                       onClick={(e) => e.stopPropagation()}
                       className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-gray-500/50 text-white/50 text-[10px] font-bold cursor-not-allowed whitespace-nowrap"
                     >
-                      <ShoppingBag size={isHomepage ? 16 : 15} />
+                      <ShoppingBag size={12} />
                       NA
                     </button>
                   )}
