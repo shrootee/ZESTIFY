@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft } from './icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { db, auth } from './firebase';
 import { collection, query, orderBy, getDocs, doc, getDoc } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import Card from './ReelCard';
+import BottomNav from './BottomNav';
 import LoginPage from "./LoginPage";
 import { 
   doc as updateDocRef,
@@ -184,6 +185,7 @@ const ReelsPage = () => {
     return (
       <div className="fixed inset-0 bg-black flex items-center justify-center z-50">
         <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+        <BottomNav />
       </div>
     );
   }
@@ -200,6 +202,7 @@ const ReelsPage = () => {
             Go Back
           </button>
         </div>
+        <BottomNav />
       </div>
     );
   }
@@ -243,6 +246,8 @@ const ReelsPage = () => {
           </div>
         ))}
       </div>
+
+      <BottomNav />
 
       {showLogin && (
         <LoginPage

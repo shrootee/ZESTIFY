@@ -11,7 +11,7 @@ import {
   serverTimestamp 
 } from 'firebase/firestore';
 import { db } from './firebase'; // Update with your path
-import { X } from 'lucide-react';
+import { X } from './icons';
 
 const CommentSection = ({ reelId, currentUser, isOpen, onClose }) => {
   const [comment, setComment] = useState('');
@@ -151,12 +151,12 @@ const CommentSection = ({ reelId, currentUser, isOpen, onClose }) => {
     <>
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 bg-black/70 z-50 transition-opacity duration-300"
+        className="fixed inset-0 bg-black/70 z-[70] transition-opacity duration-300"
         onClick={onClose}
       />
       
       {/* Bottom Sheet */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl z-50 animate-slide-up max-h-[90vh] flex flex-col">
+      <div className="fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl z-[70] animate-slide-up max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-800">

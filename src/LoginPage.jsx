@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles } from './icons';
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "./firebase";
 

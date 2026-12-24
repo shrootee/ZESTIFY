@@ -7,7 +7,7 @@ import {
   MessageCircle,
   Share2,
   ShoppingBag,
-} from "lucide-react";
+} from "./icons";
 import { IoMdHeart } from "react-icons/io";
 import { useNavigate } from "react-router-dom";
 
@@ -184,10 +184,10 @@ function Card({
 
             {/* BOTTOM OVERLAY - KAM SHADOW AUR NICHE */}
             <div
-              className={`absolute bottom-0 left-0 right-0 px-4 pt-8 pb-3 z-20 ${
+              className={`absolute bottom-0 left-0 right-0 px-4 pt-8 z-20 ${
                 isHomepage
-                  ? "bg-transparent"
-                  : "bg-gradient-to-t from-black/70 via-black/40 to-transparent"
+                  ? "bg-transparent pb-3"
+                  : "bg-gradient-to-t from-black/70 via-black/40 to-transparent pb-[7.5rem]"
               }`}
             >
               {/* Food Name */}

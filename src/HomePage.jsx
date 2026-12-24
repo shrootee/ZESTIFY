@@ -4,7 +4,6 @@ import React, {
   useEffect,
   useRef,
 } from "react";
-import { IoMdHeart } from "react-icons/io";
 import Card from './ReelCard'
 import {
   auth,
@@ -28,14 +27,12 @@ import LoginPage from "./LoginPage";
   arrayUnion, arrayRemove 
 } from "firebase/firestore";
 import CreateReelPage from "./create";
+import BottomNav from "./BottomNav";
+import ProfileModal from "./ProfileModal";
 import {
   Plus,
-  Home,
-  Film,
-  
   User,
   MapPin,
-  Search,
   UtensilsCrossed,
   Play,
   Volume2,
@@ -43,10 +40,10 @@ import {
   MessageCircle,
   Share2,
   ShoppingBag,
-} from "lucide-react";
+} from "./icons";
 import { doc, updateDoc, increment } from "firebase/firestore";
 
-const Homepage = ({ goToSearch }) => {
+const Homepage = () => {
   const goldenYellow = "#FFC300";
   const sunsetRed = "#FF4500";
   const location = "Basmat, MH";
@@ -54,6 +51,8 @@ const Homepage = ({ goToSearch }) => {
   const [user, setUser] =
     useState(null);
   const [showLogin, setShowLogin] =
+    useState(false);
+  const [showProfile, setShowProfile] =
     useState(false);
   const [
     showCreateReel,
@@ -280,7 +279,12 @@ const handleLikeClick = async (reel) => {
           </div>
         </div>
        
-        <div className="w-12 h-12 rounded-2xl bg-orange-200 flex items-center justify-center border border-orange-100 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowProfile(true)}
+          aria-label="Open profile"
+          className="w-12 h-12 rounded-2xl bg-orange-200 flex items-center justify-center border border-orange-100 overflow-hidden active:scale-95 transition-transform"
+        >
           {user ? (
             <img
               src={user.photoURL}
@@ -295,7 +299,7 @@ const handleLikeClick = async (reel) => {
               }}
             />
           )}
-        </div>
+        </button>
       </header>
 
       
@@ -400,59 +404,8 @@ const handleLikeClick = async (reel) => {
         )}
       </section>
 
-      {/* BOTTOM NAVIGATION BAR - TERA ORIGINAL STYLE */}
-      <nav className="fixed bottom-8 left-1/2 -translate-x-1/2 w-[92%] h-20 bg-white/95 backdrop-blur-3xl rounded-[2.8rem] flex justify-around items-center px-4 z-50 shadow-xl border border-orange-50">
-        <button
-          className="flex flex-col items-center gap-1.5"
-          style={{
-            color: goldenYellow,
-          }}
-        >
-          <div
-            className="p-2.5 rounded-2xl"
-            style={{
-              backgroundColor: `${goldenYellow}15`,
-            }}
-          >
-            <Home
-              size={22}
-              fill="currentColor"
-            />
-          </div>
-        </button>
-        
-        <button onClick={() => navigate("/reels")} className="text-zinc-400">
-          <Film size={22} />
-        </button>
-
-        {/* PLUS BUTTON */}
-        <button
-          onClick={handlePlusClick}
-          className="w-14 h-14 rounded-3xl flex items-center justify-center text-white shadow-xl active:scale-90 transition-all border-[6px] border-white relative shadow-orange-500/40"
-          style={{
-            backgroundColor: sunsetRed,
-          }}
-        >
-          <Plus
-            size={32}
-            strokeWidth={4}
-          />
-        </button>
-
-        <button className="text-zinc-400" onClick={goToSearch}>
-  <Search size={22} />
-</button>
-        <button className="text-zinc-400">
-          {user ? (
-            <img
-              src={user.photoURL}
-              className="w-10 h-10 rounded-full"
-            />
-          ) : (
-            <IoMdHeart size={22} />
-          )}
-        </button>
-      </nav>
+      {/* BOTTOM NAVIGATION BAR */}
+      <BottomNav />
 
       {/* LOGIN MODAL */}
       {showLogin && (
@@ -462,6 +415,18 @@ const handleLikeClick = async (reel) => {
             setShowLogin(false)
           }
           sunsetRed={sunsetRed}
+        />
+      )}
+
+      {/* PROFILE MODAL */}
+      {showProfile && (
+        <ProfileModal
+          user={user}
+          onClose={() => setShowProfile(false)}
+          onLogin={() => {
+            setShowProfile(false);
+            setShowLogin(true);
+          }}
         />
       )}
     </div>

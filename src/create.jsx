@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { 
   ArrowLeft, User, X, Play, Pause, Volume2, VolumeX, 
   CheckCircle, AlertCircle, Video, Send
-} from 'lucide-react';
+} from './icons';
 import { auth, db } from './firebase'; // Import your firebase config
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import axios from 'axios';

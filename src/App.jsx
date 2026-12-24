@@ -1,7 +1,10 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Homepage from "./Homepage";
+import Homepage from "./HomePage";
 import LoginPage from "./LoginPage";
 import ReelPage from "./ReelPage";
+import SearchPage from "./SearchPage";
+import SpinPage from "./SpinPage";
+import ExplorePage from "./ExplorePage";
 import { useState , useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
@@ -45,6 +48,9 @@ function App() {
 
         <Route path="/reels" element={<ReelPage />} />
         <Route path="/reels/:id" element={<ReelPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/spin" element={<SpinPage />} />
+        <Route path="/explore" element={<ExplorePage />} />
 
       </Routes>
 
