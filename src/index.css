@@ -29,3 +29,105 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Spin result and bottom-sheet motion */
+@keyframes spin-result-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes spin-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-result-reveal {
+  animation: spin-result-reveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-up {
+  animation: spin-sheet-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-backdrop-in {
+  animation: spin-backdrop-in 0.25s ease-out both;
+}
+
+.animate-fade-in {
+  animation: spin-fade-in 0.28s ease-out both;
+}
+
+.font-arcade {
+  font-family: Impact, Haettenschweiler, "Arial Narrow Bold", "Arial Black",
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.spin-arcade-bg {
+  background-color: #fff1b8;
+  background-image: radial-gradient(
+      rgba(255, 69, 0, 0.16) 1.5px,
+      transparent 1.5px
+    ),
+    radial-gradient(rgba(0, 194, 168, 0.16) 1.5px, transparent 1.5px);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+@keyframes spin-sticker-wiggle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-9deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+}
+
+.animate-sticker-wiggle {
+  animation: spin-sticker-wiggle 2.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-result-reveal,
+  .animate-sheet-up,
+  .animate-backdrop-in,
+  .animate-fade-in,
+  .animate-sticker-wiggle {
+    animation-duration: 0.01ms;
+  }
+  .animate-sticker-wiggle {
+    animation-iteration-count: 1;
+  }
+}

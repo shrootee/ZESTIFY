@@ -25,6 +25,13 @@ import Compass from "lucide-react/dist/esm/icons/compass.js";
 import Search from "lucide-react/dist/esm/icons/search.js";
 import Flame from "lucide-react/dist/esm/icons/flame.js";
 import RefreshCw from "lucide-react/dist/esm/icons/refresh-cw.js";
+import Leaf from "lucide-react/dist/esm/icons/leaf.js";
+import IndianRupee from "lucide-react/dist/esm/icons/indian-rupee.js";
+import ChevronDown from "lucide-react/dist/esm/icons/chevron-down.js";
+import Check from "lucide-react/dist/esm/icons/check.js";
+import ChefHat from "lucide-react/dist/esm/icons/chef-hat.js";
+import ArrowUpRight from "lucide-react/dist/esm/icons/arrow-up-right.js";
+import Info from "lucide-react/dist/esm/icons/info.js";
 
 export {
   ArrowLeft,
@@ -54,4 +61,11 @@ export {
   Search,
   Flame,
   RefreshCw,
+  Leaf,
+  IndianRupee,
+  ChevronDown,
+  Check,
+  ChefHat,
+  ArrowUpRight,
+  Info,
 };
